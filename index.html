@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adaptive Stream Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8edf0;--panel:#fff;--ink:#14202b;--mute:#566673;--line:#c9d3da;--buf:#1f9e89;--risk:#d9822b;--acc:#2e6f95;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181f;--panel:#1a252e;--ink:#e6edf2;--mute:#9bacb8;--line:#31414d}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;padding:20px}
+main{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;max-width:980px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 8px}
+.lab{flex:1 1 340px;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.lab p{color:var(--mute);margin:0 0 6px;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:14px}
+.stats b{display:block;font-size:20px}
+table{width:100%;border-collapse:collapse;font-size:13px;display:block;overflow-x:auto}
+td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+textarea{width:100%;height:70px;font:12px monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px}
+/* phone */
+#ph{--hit:44px;width:330px;height:620px;background:#0c1319;border-radius:30px;padding:14px;color:#eef3f6;display:flex;flex-direction:column;position:relative;flex:0 0 auto;border:6px solid #26343f}
+#vid{flex:1;border-radius:14px;position:relative;overflow:hidden;background:linear-gradient(135deg,#27506b,#1c2f3c 55%,#4b3a5e);background-size:200% 200%;animation:mv 9s linear infinite alternate}
+#vid.paused,#vid.aud{animation-play-state:paused}
+#vid.aud{background:#101a21}
+@keyframes mv{to{background-position:100% 100%}}
+@media(prefers-reduced-motion:reduce){#vid{animation:none}#rec,#toast,#fb.in{transition:none;animation:none}.spin{animation-duration:3s}}
+#cap{position:absolute;left:12px;top:10px;font-size:13px;opacity:.8}
+#audl{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:18px}
+.aud #audl{display:flex}
+#stall{display:none;position:absolute;inset:0;background:rgba(8,14,19,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);align-items:center;justify-content:center;text-align:center;padding:18px;flex-direction:column;gap:14px}
+.sc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 18px;border-radius:22px;background:rgba(16,26,34,.7);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.sc b{font-size:17px}.sc span{opacity:.75;font-size:14px}
+.sc .ti{width:48px;height:48px;margin-bottom:4px}
+#stall.on{display:flex}
+.spin{width:44px;height:44px;border:4px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{display:flex;gap:12px;align-items:center;position:absolute;left:10px;right:10px;top:10px;padding:12px 14px 14px;border-radius:18px;background:rgba(16,26,34,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:14px;line-height:1.3;z-index:3;overflow:hidden;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .3s,transform .3s}
+#toast.on{opacity:1;transform:none}
+.ti{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(240,138,93,.18);color:#f4a47d}
+.tx b{display:block;font-size:14px}.tx span{opacity:.75;font-size:13px}
+#rec{display:flex;flex-direction:column;gap:10px;position:absolute;left:10px;right:10px;top:10px;padding:12px 14px;border-radius:18px;background:rgba(16,26,34,.74);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(43,181,158,.45);box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:14px;line-height:1.3;z-index:3;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .3s,transform .3s}
+#rec.on{opacity:1;transform:none;pointer-events:auto}
+#rec .row{display:flex;gap:12px;align-items:center}
+#rec .ti{background:rgba(43,181,158,.2);color:#5fd6c1}
+#rec .tx span{opacity:.75;font-size:13px}
+#rec .acts{display:flex;gap:8px}
+#rec button{font:inherit;flex:1;min-height:var(--hit);border-radius:calc(var(--hit)/2.6);border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eef3f6;cursor:pointer;transition:min-height .25s}
+#rec button.pri{background:linear-gradient(135deg,#2bb59e,#1f9e89);border-color:transparent;color:#05221d;font-weight:700}
+#rec button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#tBar{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#f08a5d,#f4a47d);transition:width .1s linear}
+#scrub{height:calc(var(--hit)/2);display:flex;align-items:center;margin-top:12px}
+#track{position:relative;height:10px;width:100%;background:#2b3a45;border-radius:5px;overflow:hidden}
+#track i{position:absolute;top:0;bottom:0;left:0}
+#bf{background:#5d7384}
+#risk{background:repeating-linear-gradient(45deg,var(--risk) 0 4px,#0c1319 4px 8px);display:none}
+#pl{background:var(--buf)}
+.adp #bf{background:var(--buf);opacity:.45}
+.adp #risk{display:block}
+#bar{display:flex;gap:8px;align-items:center;margin-top:8px;position:relative}
+#bar button,#fb button,#stall button,#menu button{font:inherit;min-width:var(--hit);min-height:var(--hit);border-radius:calc(var(--hit)/2.6);border:0;background:#26343f;color:#eef3f6;padding:0 14px;cursor:pointer;transition:min-height .25s,min-width .25s}
+#tm{margin-left:auto;font-size:13px;opacity:.8}
+#fb{display:none;gap:8px;margin-top:8px}
+.adp.slow #fb{display:flex}
+#fb button{display:inline-flex;align-items:center;gap:8px;flex:1;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#fb button#fAud,#stall button.pri{background:linear-gradient(135deg,#2bb59e,#1f9e89);border-color:transparent;color:#05221d;font-weight:700;box-shadow:0 6px 18px rgba(31,158,137,.35)}
+#fb button:focus-visible,#stall button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#fb button svg,#stall button svg{flex:none}
+#fb button:active,#stall button.pri:active{transform:scale(.97)}
+#fb.in{animation:up .35s ease-out}@keyframes up{from{opacity:0;transform:translateY(8px)}}
+#menu{display:none;position:absolute;right:0;bottom:calc(100% + 6px);background:#1d2a34;border-radius:10px;padding:6px;flex-direction:column;gap:4px;z-index:4}
+#menu.on{display:flex}
+#menu button{min-height:44px;text-align:left}
+</style></head>
+<body><main>
+<div id="ph" class="adp">
+ <div id="vid">
+  <div id="cap">Sample clip · 2:00</div><div id="audl">Audio only</div>
+  <div id="toast" role="status" aria-live="polite"><div class="ti"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20v-3M10 20v-7M16 20V9" opacity=".95"/><path d="M22 4L2 22" stroke-width="2"/></svg></div><div class="tx"><b>Connection is slowing</b><span id="tS"></span></div><i id="tBar"></i></div>
+  <div id="stall"></div>
+  <div id="rec" role="status" aria-live="polite"><div class="row"><div class="ti"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-3M10 20v-7M16 20V9M22 20V4"/></svg></div><div class="tx"><b>Connection restored</b><br><span>Switch back to full video?</span></div></div><div class="acts"><button class="pri" id="rYes">Switch back</button><button id="rNo">Not now</button></div></div>
+ </div>
+ <div id="scrub"><div id="track"><i id="bf"></i><i id="risk"></i><i id="pl"></i></div></div>
+ <div id="fb"><button id="fAud"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>Audio only</button><button id="fLow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20v-4M10 20v-8" /><path d="M16 20V8M22 20V4" opacity=".35"/></svg>Lower quality</button></div>
+ <div id="bar"><button id="pp" aria-label="Play or pause">Play</button><span id="tm">0:00</span>
+  <button id="gear" aria-label="Settings">Settings</button>
+  <div id="menu"><button id="mAud">Audio only</button><button id="mLow">Lower quality</button></div></div>
+</div>
+
+<section class="lab">
+ <h1>Adaptive Stream Lab</h1>
+ <p>Researcher panel. The phone runs a simulated network, so every participant sees identical conditions.</p>
+ <h2>Interface</h2>
+ <div class="seg" id="modeSeg"><button data-m="adp" aria-pressed="true">Adaptive</button><button data-m="base" aria-pressed="false">Baseline</button></div>
+ <h2>Network (manual override)</h2>
+ <div class="seg" id="netSeg"><button data-n="good" aria-pressed="true">Good</button><button data-n="degraded" aria-pressed="false">Degraded</button><button data-n="poor" aria-pressed="false">Poor</button><button data-n="tunnel" aria-pressed="false">Dropout</button></div>
+ <h2>Trial</h2>
+ <p>Script: 6 s on a good network, then it drops to poor. Task for the participant: keep listening without more stalls. Trial ends on their first fallback action, or at 50 s.</p>
+ <div class="seg"><button class="btn go" id="start">Start trial</button><button class="btn" id="stop">End trial</button></div>
+ <h2>Live</h2>
+ <div class="stats"><div>Speed<b id="sR">—</b></div><div>Buffer<b id="sB">—</b></div><div>Stalls<b id="sS">0</b></div></div>
+ <h2>Results</h2>
+ <table><thead><tr><th>#</th><th>UI</th><th>End</th><th>To action (s)</th><th>Taps</th><th>Missed</th><th>Stalls</th><th>Stall (s)</th></tr></thead><tbody id="rows"></tbody></table>
+ <h2>CSV (copy into your sheet)</h2>
+ <textarea id="csv" readonly></textarea>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), ph=$('ph');
+const R={good:2.5,degraded:.8,poor:.25,tunnel:0};
+const S={mode:'adp',net:'good',t:0,buf:8,playing:false,stalled:false,audio:false,low:false,len:120,tr:null,log:[],stalls:0,goodT:0,recNo:false};
+const rate=()=>R[S.net]*(S.audio?6:S.low?3:1);
+const el=()=>(performance.now()-S.tr.t0)/1000;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+function setNet(n){S.net=n;document.querySelectorAll('#netSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===n))}
+function setMode(m){S.mode=m;ph.classList.toggle('adp',m==='adp');document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+
+function fallback(kind){
+  if(kind==='aud')S.audio=!S.audio; else S.low=true;
+  if(S.tr&&S.tr.degAt!=null&&S.tr.act==null){S.tr.act=el();endTrial('fallback')}
+  $('menu').classList.remove('on');
+}
+function startTrial(){
+  Object.assign(S,{t:0,buf:8,playing:true,stalled:false,audio:false,low:false,stalls:0,goodT:0,recNo:false});
+  setNet('good');
+  S.tr={t0:performance.now(),mode:S.mode,degAt:null,act:null,firstStall:null,taps:0,miss:0,stalls:0,stallTime:0};
+}
+function endTrial(why){
+  const T=S.tr; if(!T)return; S.tr=null;
+  S.log.push({n:S.log.length+1,ui:T.mode==='adp'?'adaptive':'baseline',why,toAct:T.act!=null&&T.degAt!=null?(T.act-T.degAt).toFixed(2):'',taps:T.taps,miss:T.miss,stalls:T.stalls,stallTime:T.stallTime.toFixed(1)});
+  $('rows').innerHTML=S.log.map(r=>`<tr><td>${r.n}</td><td>${r.ui}</td><td>${r.why}</td><td>${r.toAct}</td><td>${r.taps}</td><td>${r.miss}</td><td>${r.stalls}</td><td>${r.stallTime}</td></tr>`).join('');
+  $('csv').value='trial,ui,end,time_to_action_s,taps,missed_taps,stalls,stall_time_s\n'+S.log.map(r=>[r.n,r.ui,r.why,r.toAct,r.taps,r.miss,r.stalls,r.stallTime].join(',')).join('\n');
+}
+
+function tick(){
+  const dt=.1,r=rate();
+  if(S.playing){
+    if(S.stalled){S.buf+=r*dt;if(S.tr)S.tr.stallTime+=dt;if(S.buf>=2)S.stalled=false}
+    else{S.t+=dt;S.buf=Math.min(30,S.buf+(r-1)*dt);
+      if(S.buf<=0){S.buf=0;S.stalled=true;S.stalls++;if(S.tr){S.tr.stalls++;if(S.tr.firstStall==null)S.tr.firstStall=el()}}}
+    if(S.t>=S.len)S.playing=false;
+  }
+  if(S.net==='good'&&(S.audio||S.low))S.goodT+=dt;else{S.goodT=0;if(S.net!=='good')S.recNo=false}
+  if(S.tr){const e=el();
+    if(S.tr.degAt==null&&e>=6){S.tr.degAt=e;setNet('poor')}
+    if(e>=50)endTrial('timeout')}
+  render();
+}
+
+function render(){
+  const r=rate(),slow=r<1,ad=S.mode==='adp';
+  const eta=(!S.stalled&&slow&&S.buf>0)?S.buf/(1-r):null;
+  const was=ph.classList.contains('slow');ph.classList.toggle('slow',slow&&!S.audio);if(!was&&ph.classList.contains('slow')){const f=$('fb');f.classList.remove('in');void f.offsetWidth;f.classList.add('in')}
+  ph.style.setProperty('--hit',(ad&&(slow||S.stalled))?'68px':'44px');
+  $('vid').classList.toggle('paused',!S.playing||S.stalled);
+  $('vid').classList.toggle('aud',S.audio);
+  $('pp').textContent=S.playing?'Pause':'Play';
+  $('tm').textContent=fmt(S.t)+' / '+fmt(S.len);
+  // scrubber
+  const p=S.t/S.len*100,be=Math.min(100,(S.t+S.buf)/S.len*100);
+  $('pl').style.width=p+'%';$('bf').style.width=be+'%';
+  $('risk').style.left=be+'%';$('risk').style.width=(slow&&!S.audio?Math.min(100-be,12/S.len*100):0)+'%';
+  // stall overlay
+  const st=$('stall');st.classList.toggle('on',S.stalled);
+  if(S.stalled){
+    if(!ad){if(!st.dataset.k||st.dataset.k!=='b'){st.dataset.k='b';st.innerHTML='<div class="spin"></div>'}}
+    else{const w=r>0?Math.ceil((2-S.buf)/r):null;
+      const h=`<div class="sc"><div class="ti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20v-3M10 20v-7M16 20V9" opacity=".95"/><path d="M22 4L2 22" stroke-width="2"/></svg></div><b>Paused: slow connection</b><span>${w!=null?'Resumes in about '+w+' s':'No signal right now'}</span></div>`+(S.audio?'':'<button class="pri" id="sAud">'+'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>'+'Keep going with audio only</button>');
+      if(st.dataset.h!==h){st.dataset.h=h;st.dataset.k='a';st.innerHTML=h;const b=$('sAud');if(b)b.onclick=()=>fallback('aud');}}
+  }else{st.dataset.k='';st.dataset.h=''}
+  // toast
+  const tt=$('toast'),show=ad&&slow&&!S.audio&&eta!=null&&eta<12;
+  tt.classList.toggle('on',show);
+  if(show){$('tS').textContent='Video may pause in about '+Math.ceil(eta)+' s.';$('tBar').style.width=Math.min(100,eta/12*100)+'%'}
+  $('rec').classList.toggle('on',ad&&S.goodT>=5&&!S.recNo&&!S.stalled);
+  // lab readouts
+  $('sR').textContent=r.toFixed(2)+'×';$('sB').textContent=S.buf.toFixed(1)+' s';$('sS').textContent=S.stalls;
+}
+
+// events
+$('pp').onclick=()=>{S.playing=!S.playing};
+$('gear').onclick=()=>$('menu').classList.toggle('on');
+$('mAud').onclick=()=>fallback('aud');$('mLow').onclick=()=>fallback('low');
+$('fAud').onclick=()=>fallback('aud');$('fLow').onclick=()=>fallback('low');
+$('rYes').onclick=()=>{S.audio=false;S.low=false;S.goodT=0};$('rNo').onclick=()=>{S.recNo=true};
+$('start').onclick=startTrial;$('stop').onclick=()=>endTrial('manual');
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+document.querySelectorAll('#netSeg button').forEach(b=>b.onclick=()=>setNet(b.dataset.n));
+// interaction logging: taps after degradation and before first fallback; taps on bare video count as missed
+ph.addEventListener('pointerdown',e=>{
+  const T=S.tr;if(!T||T.degAt==null||T.act!=null)return;
+  T.taps++;
+  if(e.target.id==='vid'||e.target.id==='cap'||e.target.id==='stall'||e.target.classList.contains('spin'))T.miss++;
+});
+setInterval(tick,100);render();
+</script></body></html>
