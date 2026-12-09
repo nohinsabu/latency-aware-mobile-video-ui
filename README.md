@@ -5,7 +5,7 @@
 When a mobile video stalls, most players show only a spinner. It says something is wrong, but not why, how long it will last, or what to do. This project compares that **Baseline** interface with an **Adaptive** interface that turns network conditions into clear, human-readable feedback and gives the user control.
 
 - Demo video: https://drive.google.com/file/d/1R--BAfbgtESzJeuXOfmJPmsSPZie8OdB/view?usp=sharing
-- Proposal: `docs/Nohin_Sabu_CSE_518_Project_Proposal.pdf`
+
 
 ## Running it
 
